@@ -1,0 +1,43 @@
+# Ogni lunedì aggiorna i prezzi reali (Open Prices) e i prodotti consigliati (Open Food Facts).
+name: Aggiorna dati
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+  pages: write
+  id-token: write
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Prezzi reali
+        run: |
+          python3 dati/scarica_open_prices.py /tmp/op
+          node dati/crea_prezzi_reali.js /tmp/op index.html
+      - name: Prodotti consigliati
+        continue-on-error: true
+        run: |
+          node dati/estrai_mappa.js index.html /tmp/mappa.json
+          python3 dati/scarica_prodotti_off.py /tmp/mappa.json /tmp/prodotti.json
+          python3 -c "import json;n=len(json.load(open('/tmp/prodotti.json'))['p']);print(n,'ingredienti');assert n>=30"
+          python3 dati/inserisci_prodotti.py /tmp/prodotti.json index.html
+      - name: Salva
+        run: |
+          git config user.name "piattino-bot"
+          git config user.email "piattino-bot@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet && echo "Nessuna novità" && exit 0
+          git commit -m "Aggiorna prezzi reali e prodotti consigliati"
+          git push
+          gh workflow run pubblica.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
