@@ -1,8 +1,9 @@
 # Ogni lunedì aggiorna i prezzi reali (Open Prices) e i prodotti consigliati (Open Food Facts).
 name: Aggiorna dati
 on:
-  schedule:
-    - cron: '17 4 * * 1'
+  # SOSPESO: per riattivare l'aggiornamento del lunedì togli il # dalle due righe sotto
+  # schedule:
+  #   - cron: '17 4 * * 1'
   workflow_dispatch:
 permissions:
   contents: write
